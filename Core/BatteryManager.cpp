@@ -14,6 +14,11 @@ string BatteryManager::GetBasePath()
 	return FolderUtilities::CombinePath(FolderUtilities::GetSaveFolder(), _romName);
 }
 
+string BatteryManager::GetBatteryPath(const string& extension)
+{
+	return GetBasePath() + extension;
+}
+
 void BatteryManager::SetSaveEnabled(bool enabled)
 {
 	_saveEnabled = enabled;
@@ -31,14 +36,14 @@ void BatteryManager::SetBatteryRecorder(shared_ptr<IBatteryRecorder> recorder)
 
 void BatteryManager::SaveBattery(string extension, uint8_t* data, uint32_t length)
 {
-	if(!_saveEnabled)
+	if(!_saveEnabled || !_persistenceEnabled)
 		return;
 
 	//Disable .sav files for libretro
 	if(extension == ".sav")
 		return;
 
-	ofstream out(GetBasePath() + extension, ios::binary);
+	ofstream out(GetBatteryPath(extension), ios::binary);
 	if(out)
 		out.write((char*)data, length);
 }
@@ -52,7 +57,7 @@ vector<uint8_t> BatteryManager::LoadBattery(string extension)
 		//Used by movie player to provider initial state of ram at startup
 		batteryData = provider->LoadBattery(extension);
 	} else {
-		VirtualFile file = GetBasePath() + extension;
+		VirtualFile file = GetBatteryPath(extension);
 		if(file.IsValid()) {
 			file.ReadFile(batteryData);
 		}
